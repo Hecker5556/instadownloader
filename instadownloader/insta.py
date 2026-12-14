@@ -414,8 +414,8 @@ class InstagramDownloader:
             for item in carouselMedia:
                 data['media'].append(InstagramDownloader.makeMediaItem(item, h264Only))
         else:
-            data['media'] = InstagramDownloader.makeMediaItem(post, h264Only)
-            data['type'] = data['media']['type']
+            data['media'].append(InstagramDownloader.makeMediaItem(post, h264Only))
+            data['type'] = data['media'][0]['type']
         if (musicAssetInfo := InstagramDownloader.find(post, "music_asset_info")):
             data['music'] = {
                 'id': musicAssetInfo['audio_cluster_id'],
