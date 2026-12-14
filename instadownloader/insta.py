@@ -378,43 +378,45 @@ class InstagramDownloader:
             "media": [],
             "type": None,
         }
-        
-        if userInfo := InstagramDownloader.find(source, "user"):
+        post = None
+        media = InstagramDownloader.find(source, "media")
+        logged_in = InstagramDownloader.find(source, "xig_fetch_media")
+        if media:
+            post = media
+        elif logged_in:
+            post = logged_in
+        else:
+            items = InstagramDownloader.find(source, "items")
+            gated = InstagramDownloader.find(source, "if_not_gated_logged_out")
+            edges = InstagramDownloader.find(source, "xig_logged_out_reels_feed")
+            if items:
+                post = items[0]
+            elif gated:
+                post = gated
+            elif edges:
+                post = edges['edges'][0]['node']
+            else:
+                data['media'] = [{"error": "Couldn't find"}]
+                data['type'] = None
+        if userInfo := InstagramDownloader.find(post, "user"):
             data['username'] = userInfo.get("username")
             data['profilePicture'] = userInfo.get("profile_pic_url")
-        if captionText := InstagramDownloader.findCaption(source):
+        if captionText := post.get('caption'):
             data['caption'] = captionText.get("text")
-        if datePosted := InstagramDownloader.find(source, "taken_at"):
+        if datePosted := InstagramDownloader.find(post, "taken_at"):
             data['datePosted'] = datePosted
-        if likes := InstagramDownloader.find(source, "like_count"):
+        if likes := InstagramDownloader.find(post, "like_count"):
             data['likes'] = likes
-        if comments := InstagramDownloader.find(source, "comment_count"):
+        if comments := InstagramDownloader.find(post, "comment_count"):
             data['comments'] = comments
-        if carouselMedia := InstagramDownloader.find(source, "carousel_media"):
+        if carouselMedia := InstagramDownloader.find(post, "carousel_media"):
             data['type'] = 'multiple'
             for item in carouselMedia:
                 data['media'].append(InstagramDownloader.makeMediaItem(item, h264Only))
         else:
-            media = InstagramDownloader.find(source, "media")
-            if media:
-                data['media'].append(InstagramDownloader.makeMediaItem(media, h264Only))
-                data['type'] = data['media'][0]['type']
-            else:
-
-                items = InstagramDownloader.find(source, "items")
-                if items:
-                    data['media'].append(InstagramDownloader.makeMediaItem(items[0], h264Only))
-                    data['type'] = data['media'][0]['type']
-                else:
-                    gated = InstagramDownloader.find(source, "if_not_gated_logged_out")
-                    if gated is not None:
-                        data['media'].append(InstagramDownloader.makeMediaItem(gated, h264Only))
-                        data['type'] = data['media'][0]['type']
-                    else:
-                        edges = InstagramDownloader.find(source, "xig_logged_out_reels_feed")
-                        data['media'].append(InstagramDownloader.makeMediaItem(edges['edges'][0]['node']))
-                        data['type'] = (data['media'][0]['type'])
-        if (musicAssetInfo := InstagramDownloader.find(source, "music_asset_info")):
+            data['media'] = InstagramDownloader.makeMediaItem(post, h264Only)
+            data['type'] = data['media']['type']
+        if (musicAssetInfo := InstagramDownloader.find(post, "music_asset_info")):
             data['music'] = {
                 'id': musicAssetInfo['audio_cluster_id'],
                 'title': musicAssetInfo['title'],
